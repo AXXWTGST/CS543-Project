@@ -1,0 +1,46 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\title{CS 543 Project Progress Report}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section*{1. Group members}
+Xiaoxuan Li (xl179@illinois.edu) and Ze Yang (zey2@illinois.edu).
+
+\section*{2. Project title}
+Weight Selection for ViT-Tiny on CIFAR-100
+
+\section*{3. What we have done to date}
+Can a small vision transformer learn to classify images in fewer epochs if it starts with weights from a larger pretrained model? We implemented the weight selection method described in \emph{Initializing Models with Larger Ones} and trained two ViT-Tiny models on CIFAR-100 for ten epochs. One used random initialization and the other used weights selected from a pretrained ViT-Small.
+
+\begin{center}
+\begin{tabular}{lrr}
+\hline
+Initialization & Epoch 1 & Epoch 10 \\
+\hline
+Random & 12.34\% & 36.44\% \\
+Weight selection & 24.48\% & 51.76\% \\
+\hline
+\end{tabular}\\[3pt]
+CIFAR-100 validation top-1 accuracy
+\end{center}
+
+By epoch 2, the model with selected weights reached 36.84\% validation accuracy, already exceeding the random baseline's epoch-10 result. At epoch 10, the gap was 15.32 percentage points.
+
+Our minimum goal is to reproduce the paper's reported results for the ViT-Small to ViT-Tiny comparison on CIFAR-100. We will extend both training runs beyond ten epochs, compare their validation curves, and evaluate both models on the held-out test set. We will then test several ways of sampling weights from the same pretrained ViT-Small. Our stretch goal is to find a sampling method that reaches a given validation accuracy in fewer epochs or achieves higher test accuracy under the same training budget than the paper's evenly spaced sampling method.
+
+\section*{4. How we did it}
+We matched each ViT-Tiny backbone tensor to the tensor with the same name in ViT-Small. Along each dimension that shrinks, we selected evenly spaced indices. For example, when both dimensions of a weight matrix shrink by half, we copy every other row and every other column. We kept the student's randomly initialized 100-class classification head. Both models used the same CIFAR-100 training and validation split. We recorded training loss and validation top-1 accuracy after each epoch.
+
+For a linear layer with teacher weight matrix \(W\), let \(I\) and \(J\) denote the selected output and input indices. The student starts with the submatrix \(W_{I,J}\). If a teacher input \(x\) is zero outside \(J\), then \((Wx)_I = W_{I,J}x_J\). Thus the student initially computes exactly the teacher's weighted sums on those coordinates. For a general input, the omitted term is \(W_{I,J^c}x_{J^c}\), where \(J^c\) contains the discarded indices. If the retained connections capture useful feature relationships, they may give training a better starting point. This identity describes one layer. How much of the benefit survives across the full network is an empirical question.
+
+\section*{5. Changes to our intentions}
+The ten-epoch runs provide a preliminary check. Once we complete the longer reproduction runs, we will use evenly spaced sampling as the baseline for comparing alternative sampling methods. We will keep the student architecture, data split, and training settings fixed across these experiments.
+
+\section*{6. What might go wrong}
+The randomly initialized model was still improving at epoch 10, so the early accuracy gap may change with longer training. For the sampling experiments, the worst outcome is that every alternative we test performs worse than evenly spaced sampling. In that case, we will report how each method affects the learning curve and final test accuracy. Small differences may also vary across random seeds.
+
+Since we have access to the pretrained ViT-Small weights, we could also explore whether classical computer vision techniques can guide weight selection. For example, we could measure similarity between rows of a weight matrix and select rows that represent different groups. The challenge is that rows and columns index learned features. Their ordering has no obvious spatial meaning, so a pattern that looks meaningful in a matrix may tell us little about which weights ViT-Tiny needs. Our goal is to find a sampling rule that improves learning speed or accuracy. If a rule works in this setting, we could test whether it also transfers to another pair of model sizes.
+\end{document}

@@ -1,0 +1,11 @@
+/data/
+/weights/
+/runs/
+__pycache__/
+.venv/
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
