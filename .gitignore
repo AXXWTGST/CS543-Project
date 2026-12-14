@@ -17,6 +17,7 @@
 !/runs/paper-100/mean3/
 !/runs/paper-100/mean5/
 !/runs/paper-100/gaussian5-s1/
+!/runs/paper-100/checkerboard-mod4/
 /runs/paper-100/*/*
 !/runs/paper-100/*/train.sh
 !/runs/paper-100/*/results.csv

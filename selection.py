@@ -64,7 +64,23 @@ def select_gaussian(source, target_shape, window_size, sigma):
     return select_tensor((weighted / mass)[0, 0], target_shape)
 
 
-def select_backbone(student, teacher, mlp_window=1, sigma=None):
+def select_checkerboard(source, target_shape):
+    """Pick one corner per 2x2 block using zero-based block coordinates.
+
+    For (row + col) % 4, visit corners clockwise:
+    1 = top left, 2 = top right, 3 = bottom right, 0 = bottom left.
+    """
+    if len(target_shape) != 2 or source.shape != tuple(2 * n for n in target_shape):
+        raise ValueError("Checkerboard selection requires one 2x2 block per output entry")
+    rows = torch.arange(target_shape[0], device=source.device)[:, None]
+    cols = torch.arange(target_shape[1], device=source.device)
+    phase = (rows + cols) % 4
+    bottom = (phase == 3) | (phase == 0)
+    right = (phase == 2) | (phase == 3)
+    return source[2 * rows + bottom, 2 * cols + right]
+
+
+def select_backbone(student, teacher, mlp_window=1, sigma=None, *, checkerboard=False):
     """Build a head-free initialization compatible with the paper's trainer."""
     if mlp_window < 1 or mlp_window % 2 == 0:
         raise ValueError("mlp_window must be a positive odd integer")
@@ -73,7 +89,9 @@ def select_backbone(student, teacher, mlp_window=1, sigma=None):
         if name.startswith("head."):
             continue
         if name.endswith((".mlp.fc1.weight", ".mlp.fc2.weight")):
-            if sigma is None:
+            if checkerboard:
+                selected[name] = select_checkerboard(teacher[name], target.shape)
+            elif sigma is None:
                 selected[name] = select_local_mean(teacher[name], target.shape, mlp_window)
             else:
                 selected[name] = select_gaussian(teacher[name], target.shape, mlp_window, sigma)
