@@ -1,6 +1,22 @@
 /data/
 /weights/
-/runs/
+# Keep training artifacts local, except the records used in reports.
+/runs/*
+!/runs/full-random/
+!/runs/full-selected/
+/runs/full-*/*
+!/runs/full-*/metrics.csv
+!/runs/paper-100/
+/runs/paper-100/*
+!/runs/paper-100/results.csv
+!/runs/paper-100/environment.txt
+!/runs/paper-100/upstream-commit.txt
+!/runs/paper-100/train-100.sh
+!/runs/paper-100/random/
+!/runs/paper-100/uniform/
+/runs/paper-100/*/*
+!/runs/paper-100/random/log.txt
+!/runs/paper-100/uniform/log.txt
 __pycache__/
 .venv/
 

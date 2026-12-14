@@ -1,0 +1,3 @@
+method,epoch100_test_top1_pct,epoch100_test_top5_pct,best_test_top1_pct,best_epoch
+uniform,72.87,93.03,73.03,94
+random,54.20,82.58,54.33,93
