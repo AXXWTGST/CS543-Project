@@ -14,9 +14,13 @@
 !/runs/paper-100/train-100.sh
 !/runs/paper-100/random/
 !/runs/paper-100/uniform/
+!/runs/paper-100/mean3/
+!/runs/paper-100/mean5/
+!/runs/paper-100/gaussian5-s1/
 /runs/paper-100/*/*
-!/runs/paper-100/random/log.txt
-!/runs/paper-100/uniform/log.txt
+!/runs/paper-100/*/train.sh
+!/runs/paper-100/*/results.csv
+!/runs/paper-100/*/log.txt
 __pycache__/
 .venv/
 

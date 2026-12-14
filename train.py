@@ -102,7 +102,7 @@ def train(*, initialization, settings, output_dir):
         teacher = load_file(str(ROOT / "weights" / TEACHER / "model.safetensors"))
         # Apply the existing initialize_from_teacher helper to this
         # student. Both experiments should start with the same fresh head.
-        initialize_from_teacher(model, teacher)
+        initialize_from_teacher(model, teacher, getattr(settings, "mlp_window", 1))
     model.to(device)
     criterion = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=settings.lr)
@@ -141,6 +141,8 @@ def train(*, initialization, settings, output_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--initialization", choices=["random", "selected"], required=True)
+    parser.add_argument("--mlp-window", type=int, default=1,
+                        help="Odd MLP averaging window for selected initialization (1, 3, 5, ...)")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--resume", action="store_true")

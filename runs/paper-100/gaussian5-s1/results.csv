@@ -1,0 +1,2 @@
+method,epoch100_test_top1_pct,epoch100_test_top5_pct,best_test_top1_pct,best_epoch
+gaussian5-s1,67.89,91.11,67.99,95

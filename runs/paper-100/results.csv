@@ -1,3 +1,6 @@
 method,epoch100_test_top1_pct,epoch100_test_top5_pct,best_test_top1_pct,best_epoch
 uniform,72.87,93.03,73.03,94
 random,54.20,82.58,54.33,93
+mean3,67.80,91.02,67.84,95
+mean5,66.75,90.35,66.79,99
+gaussian5-s1,67.89,91.11,67.99,95

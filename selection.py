@@ -1,4 +1,7 @@
+import math
+
 import torch
+from torch.nn.functional import avg_pool2d, conv2d
 
 
 def select_tensor(source, target_shape):
@@ -28,13 +31,61 @@ def select_tensor(source, target_shape):
     return selected
 
 
-def initialize_from_teacher(student, teacher):
-    """Initialize the student in place from a teacher state dictionary."""
-    state = student.state_dict()
-    for name, target in state.items():
+def select_local_mean(source, target_shape, window_size):
+    """Sample a matrix at the usual centers after averaging valid neighbors."""
+    if source.ndim != 2 or len(target_shape) != 2:
+        raise ValueError("Local mean selection requires a matrix")
+    if window_size < 1 or window_size % 2 == 0:
+        raise ValueError("window_size must be a positive odd integer")
+    if window_size == 1:
+        return select_tensor(source, target_shape)
+    means = avg_pool2d(
+        source[None, None], kernel_size=window_size, stride=1,
+        padding=window_size // 2, count_include_pad=False,
+    )[0, 0]
+    return select_tensor(means, target_shape)
+
+
+def select_gaussian(source, target_shape, window_size, sigma):
+    """Average valid neighbors by Gaussian distance, then sample the usual centers."""
+    if source.ndim != 2 or len(target_shape) != 2:
+        raise ValueError("Gaussian selection requires a matrix")
+    if window_size < 1 or window_size % 2 == 0:
+        raise ValueError("window_size must be a positive odd integer")
+    if not math.isfinite(sigma) or sigma <= 0:
+        raise ValueError("sigma must be finite and positive")
+    radius = window_size // 2
+    offsets = torch.arange(-radius, radius + 1, device=source.device, dtype=source.dtype)
+    weights = torch.exp(-0.5 * (offsets / sigma).square())
+    kernel = torch.outer(weights, weights)[None, None]
+    matrix = source[None, None]
+    weighted = conv2d(matrix, kernel, padding=radius)
+    mass = conv2d(torch.ones_like(matrix), kernel, padding=radius)
+    return select_tensor((weighted / mass)[0, 0], target_shape)
+
+
+def select_backbone(student, teacher, mlp_window=1, sigma=None):
+    """Build a head-free initialization compatible with the paper's trainer."""
+    if mlp_window < 1 or mlp_window % 2 == 0:
+        raise ValueError("mlp_window must be a positive odd integer")
+    selected = {}
+    for name, target in student.state_dict().items():
         if name.startswith("head."):
             continue
-        state[name] = select_tensor(teacher[name], target.shape)
+        if name.endswith((".mlp.fc1.weight", ".mlp.fc2.weight")):
+            if sigma is None:
+                selected[name] = select_local_mean(teacher[name], target.shape, mlp_window)
+            else:
+                selected[name] = select_gaussian(teacher[name], target.shape, mlp_window, sigma)
+        else:
+            selected[name] = select_tensor(teacher[name], target.shape)
+    return selected
+
+
+def initialize_from_teacher(student, teacher, mlp_window=1, sigma=None):
+    """Initialize the student in place from a teacher state dictionary."""
+    state = student.state_dict()
+    state.update(select_backbone(student, teacher, mlp_window, sigma))
     student.load_state_dict(state, strict=True)
 
 

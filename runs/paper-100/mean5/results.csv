@@ -1,0 +1,2 @@
+method,epoch100_test_top1_pct,epoch100_test_top5_pct,best_test_top1_pct,best_epoch
+mean5,66.75,90.35,66.79,99
